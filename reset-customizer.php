@@ -390,7 +390,10 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
                 wp_send_json_error(null, 400);
             }
 
-            $theme = wp_unslash($_POST['theme']);
+            $theme = sanitize_text_field(wp_unslash($_POST['theme']));
+            if (wp_slash($theme) !== $_POST['theme']) {
+                wp_send_json_error(null, 400);
+            }
             $theme_mods = get_option('theme_mods_' . $theme);
             if (!is_array($theme_mods)) {
                 wp_send_json_error(null, 404);
@@ -412,7 +415,10 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
                 wp_send_json_error(null, 400);
             }
 
-            $theme = wp_unslash($_POST['theme']);
+            $theme = sanitize_text_field(wp_unslash($_POST['theme']));
+            if (wp_slash($theme) !== $_POST['theme']) {
+                wp_send_json_error(null, 400);
+            }
             $option = 'theme_mods_' . $theme;
             if (get_option($option) === false) {
                 wp_send_json_error(null, 404);
@@ -437,13 +443,18 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
             if (
                 !isset($_FILES['file']['error'], $_FILES['file']['tmp_name']) ||
                 $_FILES['file']['error'] !== UPLOAD_ERR_OK ||
-                !is_string($_FILES['file']['tmp_name']) ||
-                !is_uploaded_file($_FILES['file']['tmp_name'])
+                !is_string($_FILES['file']['tmp_name'])
             ) {
                 wp_send_json_error(null, 400);
             }
 
-            $json_data = file_get_contents($_FILES['file']['tmp_name']);
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Verify PHP's exact temporary path with is_uploaded_file() before reading it.
+            $upload_path = $_FILES['file']['tmp_name'];
+            if (!is_uploaded_file($upload_path)) {
+                wp_send_json_error(null, 400);
+            }
+
+            $json_data = file_get_contents($upload_path);
             if ($json_data === false) {
                 wp_send_json_error(null, 500);
             }
@@ -484,7 +495,11 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
                 wp_send_json_error(null, 400);
             }
 
-            $mod = wp_unslash($_POST['mod']);
+            $mod = sanitize_text_field(wp_unslash($_POST['mod']));
+            if (wp_slash($mod) !== $_POST['mod']) {
+                wp_send_json_error(null, 400);
+            }
+
             $theme_mods = get_theme_mods();
 
             if (!is_array($theme_mods) || !array_key_exists($mod, $theme_mods)) {
