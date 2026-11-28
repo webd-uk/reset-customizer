@@ -1,61 +1,87 @@
 (function($) {
-    wp.customize.bind('ready', function() {
-        wp.customize.section.each(function(section) {
-            if (!$('#sub-accordion-section-' + section.id + ' .customize-section-description').length) {
-                $('#sub-accordion-section-' + section.id + ' .customize-section-description-container').append($('<div class="description customize-section-description"></div>'));
-            }
-            sectionOK = false;
-            _.each(wp.customize.section(section.id).controls(), function (control) {
-                if (typeof wp.customize(control.id) !== 'undefined') {
-                    sectionOK = true;
+    function sectionSettings(section) {
+        var settings = Object.create(null);
+        _.each(section.controls(), function(control) {
+            _.each(control.settings, function(setting) {
+                if (setting) {
+                    settings[setting.id] = setting;
                 }
             });
-            if (sectionOK && $('#sub-accordion-section-' + section.id + ' .customize-section-description').length) {
-                var $button;
-                if (section.id.startsWith('sidebar-widgets-')) {
-                    $button = $('<input type="button" id="reset-' + section.id + '" class="button-secondary button" value="' + resetCustomizer.resetPrefix + $('#accordion-section-' + section.id + '>h3').clone().children().remove().end().text() + '">');
-                } else {
-                    $button = $('<input type="button" id="reset-' + section.id + '" class="button-secondary button" value="' + resetCustomizer.resetPrefix + $('#accordion-section-' + section.id + '>h3').clone().children().remove().end().text() + resetCustomizer.resetSuffix + '">');
+        });
+        return settings;
+    }
+
+    wp.customize.bind('ready', function() {
+        wp.customize.section.each(function(section) {
+            var sidebarPrefix = 'sidebar-widgets-';
+            var isWidgetSection = section.id.indexOf(sidebarPrefix) === 0;
+            var sidebarSettingId = 'sidebars_widgets[' + section.id.slice(sidebarPrefix.length) + ']';
+            var $section = $(document.getElementById('sub-accordion-section-' + section.id));
+            var $description = $section.find('.customize-section-description');
+
+            if (!$description.length) {
+                $description = $('<div class="description customize-section-description"></div>');
+                $section.find('.customize-section-description-container').append($description);
+            }
+
+            if (!$description.parent().length ||
+                (isWidgetSection ? !wp.customize(sidebarSettingId) : !Object.keys(sectionSettings(section)).length)) {
+                return;
+            }
+
+            var title = $(document.getElementById('accordion-section-' + section.id))
+                .children('h3').clone().children().remove().end().text();
+            var $button = $('<input type="button" class="button-secondary button">')
+                .attr('id', 'reset-' + section.id)
+                .val(resetCustomizer.resetPrefix + title + (isWidgetSection ? '' : resetCustomizer.resetSuffix));
+
+            $button.on('click', function() {
+                if (isWidgetSection) {
+                    wp.customize(sidebarSettingId).set([]);
+                    wp.customize.previewer.refresh();
+                    return;
                 }
-                $button.on('click', function () {
-                    var controls = [];
-                    _.each(wp.customize.section(section.id).controls(), function (control) {
-                        if (typeof wp.customize(control.id) !== 'undefined' && !section.id.startsWith('sidebar-widgets-')) {
-                            controls.push(control.id);
+
+                var settings = sectionSettings(section);
+                var settingIds = Object.keys(settings);
+                if (!settingIds.length) {
+                    return;
+                }
+
+                $.ajax({
+                    url: ajaxurl,
+                    type: 'POST',
+                    dataType: 'json',
+                    data: {
+                        action: 'rc_get_control_defaults',
+                        _ajax_nonce: resetCustomizer.nonce,
+                        controls: settingIds,
+                        wp_customize: 'on',
+                        customize_theme: wp.customize.settings.theme.stylesheet
+                    },
+                    success: function(response) {
+                        if (!response.success) {
+                            alert(resetCustomizer.errorNotice);
+                            return;
                         }
-                    });
-                    if (controls.length > 0) {
-                        var data = {
-                        	action: 'rc_get_control_defaults',
-                        	_ajax_nonce: resetCustomizer.nonce,
-                        	controls: controls,
-                        	wp_customize: 'on'
-                        };
-                	    $.ajax({
-                    	    url: ajaxurl,
-                    	    data: data,
-                            type: 'POST',
-                            success: function(data) {
-                                _.each(wp.customize.section(section.id).controls(), function (control) {
-                                    if (typeof wp.customize(control.id) !== 'undefined' && section.id.startsWith('sidebar-widgets-')) {
-                                        wp.customize(control.id).set([]);
-                                    } else if (typeof wp.customize(control.id) !== 'undefined' && typeof data.data[control.id] != "undefined") {
-                                        wp.customize(control.id).set(data.data[control.id]);
-                                    }
-                                });
-                                wp.customize.previewer.refresh();
-                            },
-                            error: function() {
-                                alert(resetCustomizer.errorNotice);
+
+                        _.each(response.data, function(value, id) {
+                            if (settings[id]) {
+                                settings[id].set(value);
                             }
-                	    });
+                        });
+                        wp.customize.previewer.refresh();
+                    },
+                    error: function() {
+                        alert(resetCustomizer.errorNotice);
                     }
                 });
-                if ($('#sub-accordion-section-' + section.id + ' .customize-section-description').text().length && !$('#sub-accordion-section-' + section.id + ' .customize-section-description p').length) {
-                    $('#sub-accordion-section-' + section.id + ' .customize-section-description').append($('<br /><br />'));
-                }
-                $('#sub-accordion-section-' + section.id + ' .customize-section-description').append($button);
+            });
+
+            if ($description.text().length && !$description.find('p').length) {
+                $description.append('<br /><br />');
             }
+            $description.append($button);
         });
     });
 })(jQuery);

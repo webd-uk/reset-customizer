@@ -33,7 +33,6 @@ if (!class_exists('reset_customizer_class')) {
                 add_action('wp_ajax_rc_download_theme_mods', array($this,'rc_download_theme_mods'));
                 add_action('wp_ajax_rc_delete_theme_mods', array($this,'rc_delete_theme_mods'));
                 add_action('wp_ajax_rc_restore_theme_mods', array($this,'rc_restore_theme_mods'));
-                add_action('wp_ajax_rc_download_theme_mods', array($this,'rc_download_theme_mods'));
                 add_action('wp_ajax_rc_delete_theme_mod', array($this,'rc_delete_theme_mod'));
                 add_action('wp_ajax_rc_get_control_defaults', array($this,'rc_get_control_defaults'));
                 add_action('customize_controls_enqueue_scripts', array($this, 'rc_enqueue_customize_controls_js'));
@@ -153,14 +152,14 @@ if (!class_exists('reset_customizer_class')) {
 
 ?>
 <input type="file" id="rc-json-file" accept=".json" style="display: none;" />
-<p><span class="rc-restore button button-small" data-theme="<?php echo esc_html($key); ?>"><?php esc_html_e('Restore', 'reset-customizer'); ?></span></p>
+<p><span class="rc-restore button button-small"><?php esc_html_e('Restore', 'reset-customizer'); ?></span></p>
 <script type="text/javascript">
 (function($) {
     $('.rc-download').click(function() {
         var data = {
         	action: 'rc_download_theme_mods',
         	security: '<?php echo esc_attr(wp_create_nonce('download-theme-mods')); ?>',
-        	theme: $(this).data('theme')
+            theme: $(this).attr('data-theme')
         };
 	    $.ajax({
     	    url: ajaxurl,
@@ -202,19 +201,21 @@ if (!class_exists('reset_customizer_class')) {
         var confirmText = '<?php
 /* translators: current theme slug */
 esc_html_e('Are you sure you want to delete all the %s theme modifications?', 'reset-customizer'); ?>';
-        if (confirm(confirmText.replace('%s', $(this).data('theme')))) {
+        var theme = $(this).attr('data-theme');
+        var $row = $(this).closest('tr');
+        if (confirm(confirmText.replace('%s', theme))) {
             var data = {
             	action: 'rc_delete_theme_mods',
             	security: '<?php echo esc_attr(wp_create_nonce('delete-theme-mods')); ?>',
-            	theme: $(this).data('theme')
+                theme: theme
             };
     	    $.ajax({
         	    url: ajaxurl,
         	    data: data,
                 type: 'POST',
                 success: function() {
-                    $('.theme-mods-' + data.theme).fadeTo('slow', 0, function() {
-                        $('.theme-mods-' + data.theme).remove();
+                    $row.fadeTo('slow', 0, function() {
+                        $row.remove();
                     });
                 },
                 error: function() {
@@ -327,19 +328,21 @@ echo esc_html(print_r($value, true)); ?></pre></td>
         var confirmText = '<?php
 /* translators: theme mod key */
 esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'); ?>';
-        if (confirm(confirmText.replace('%s', $(this).data('mod')))) {
+        var mod = $(this).attr('data-mod');
+        var $row = $(this).closest('tr');
+        if (confirm(confirmText.replace('%s', mod))) {
             var data = {
             	action: 'rc_delete_theme_mod',
             	security: '<?php echo esc_attr(wp_create_nonce('delete-theme-mod')); ?>',
-            	mod: $(this).data('mod')
+                mod: mod
             };
     	    $.ajax({
         	    url: ajaxurl,
         	    data: data,
                 type: 'POST',
                 success: function() {
-                    $('.theme-mod-' + data.mod).fadeTo('slow', 0, function() {
-                        $('.theme-mod-' + data.mod).remove();
+                    $row.fadeTo('slow', 0, function() {
+                        $row.remove();
                     });
                 },
                 error: function() {
@@ -382,27 +385,21 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
 
             check_ajax_referer('download-theme-mods', 'security');
 
-            if (current_user_can('manage_options') && isset($_POST['theme']) && sanitize_key($_POST['theme'])) {
-
-                $theme_mods = get_option('theme_mods_' . sanitize_key($_POST['theme']));
-
-                if ($theme_mods) {
-
-                    wp_send_json($theme_mods);
-
-                } else {
-
-                    wp_send_json_error();
-
-                }
-    
-            } else {
-
-                wp_send_json_error();
-
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(null, 403);
             }
 
-        	wp_die();
+            if (!isset($_POST['theme']) || !is_string($_POST['theme']) || $_POST['theme'] === '') {
+                wp_send_json_error(null, 400);
+            }
+
+            $theme = wp_unslash($_POST['theme']);
+            $theme_mods = get_option('theme_mods_' . $theme);
+            if (!is_array($theme_mods)) {
+                wp_send_json_error(null, 404);
+            }
+
+            wp_send_json((object) $theme_mods);
 
         }
 
@@ -410,25 +407,25 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
 
             check_ajax_referer('delete-theme-mods', 'security');
 
-            if (current_user_can('manage_options') && isset($_POST['theme']) && sanitize_key($_POST['theme'])) {
-
-                if (delete_option('theme_mods_' . sanitize_key($_POST['theme']))) {
-
-                    wp_send_json_success();
-
-                } else {
-
-                    wp_send_json_error();
-
-                }
-
-            } else {
-
-                wp_send_json_error();
-
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(null, 403);
             }
 
-        	wp_die();
+            if (!isset($_POST['theme']) || !is_string($_POST['theme']) || $_POST['theme'] === '') {
+                wp_send_json_error(null, 400);
+            }
+
+            $theme = wp_unslash($_POST['theme']);
+            $option = 'theme_mods_' . $theme;
+            if (get_option($option) === false) {
+                wp_send_json_error(null, 404);
+            }
+
+            if (!delete_option($option)) {
+                wp_send_json_error(null, 500);
+            }
+
+            wp_send_json_success();
 
         }
 
@@ -436,50 +433,45 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
 
             check_ajax_referer('restore-theme-mods', 'security');
 
-            if (isset($_FILES['file']['tmp_name']) && isset($_FILES['file']['type']) && $_FILES['file']['type'] == 'application/json' && current_user_can('manage_options')) {
-
-                $json_data = file_get_contents(sanitize_text_field($_FILES['file']['tmp_name']));
-                $theme_mods = false;
-
-                if ($json_data) {
-
-                    $theme_mods = json_decode($json_data, true);
-
-                    if (json_last_error() !== JSON_ERROR_NONE) {
-
-                        $theme_mods = false;
-
-                    }
-
-                }
-
-                if ($theme_mods) {
-
-                    $old_theme_mods = get_option('theme_mods_' . get_stylesheet());
-
-                    if ($old_theme_mods) {
-
-                        update_option('theme_mods_' . get_stylesheet() . '_bak', $old_theme_mods);
-
-                    }
-
-                    update_option('theme_mods_' . get_stylesheet(), $theme_mods);
-
-                    wp_send_json_success();
-
-                } else {
-
-                    wp_send_json_error();
-
-                }
-
-            } else {
-
-                wp_send_json_error();
-
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(null, 403);
             }
 
-        	wp_die();
+            if (
+                !isset($_FILES['file']['error'], $_FILES['file']['tmp_name']) ||
+                $_FILES['file']['error'] !== UPLOAD_ERR_OK ||
+                !is_string($_FILES['file']['tmp_name']) ||
+                !is_uploaded_file($_FILES['file']['tmp_name'])
+            ) {
+                wp_send_json_error(null, 400);
+            }
+
+            $json_data = file_get_contents($_FILES['file']['tmp_name']);
+            if ($json_data === false) {
+                wp_send_json_error(null, 500);
+            }
+
+            if (!is_object(json_decode($json_data))) {
+                wp_send_json_error(null, 400);
+            }
+
+            $theme_mods = json_decode($json_data, true);
+            $option = 'theme_mods_' . get_stylesheet();
+            $old_theme_mods = get_option($option);
+
+            if ($old_theme_mods !== $theme_mods) {
+                if ($old_theme_mods !== false && get_option($option . '_bak') !== $old_theme_mods) {
+                    if (!update_option($option . '_bak', $old_theme_mods)) {
+                        wp_send_json_error(null, 500);
+                    }
+                }
+
+                if (!update_option($option, $theme_mods)) {
+                    wp_send_json_error(null, 500);
+                }
+            }
+
+            wp_send_json_success();
 
         }
 
@@ -487,19 +479,34 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
 
             check_ajax_referer('delete-theme-mod', 'security');
 
-            if (current_user_can('manage_options') && isset($_POST['mod']) && sanitize_key($_POST['mod'])) {
-
-                remove_theme_mod(sanitize_key($_POST['mod']));
-
-                wp_send_json_success();
-
-            } else {
-
-                wp_send_json_error();
-
+            if (!current_user_can('manage_options')) {
+                wp_send_json_error(null, 403);
             }
 
-        	wp_die();
+            if (!isset($_POST['mod']) || !is_string($_POST['mod']) || $_POST['mod'] === '') {
+                wp_send_json_error(null, 400);
+            }
+
+            $mod = wp_unslash($_POST['mod']);
+            $theme_mods = get_theme_mods();
+
+            if (!is_array($theme_mods) || !array_key_exists($mod, $theme_mods)) {
+                wp_send_json_error(null, 404);
+            }
+
+            unset($theme_mods[$mod]);
+            if ($theme_mods) {
+                $deleted = update_option('theme_mods_' . get_stylesheet(), $theme_mods);
+            } else {
+                remove_theme_mods();
+                $deleted = get_option('theme_mods_' . get_stylesheet()) === false;
+            }
+
+            if (!$deleted) {
+                wp_send_json_error(null, 500);
+            }
+
+            wp_send_json_success();
 
         }
 
@@ -507,44 +514,36 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
 
             check_ajax_referer('get-control-defaults');
 
-            $controls = array();
-
-            if (isset($_POST['controls'])) {
-
-// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-                $controls = wp_unslash($_POST['controls']);
-
+            if (!current_user_can('customize')) {
+                wp_send_json_error(null, 403);
             }
 
-            if (
-                current_user_can('manage_options') &&
-                is_array($controls) &&
-                $controls
-            ) {
+            if (empty($_POST['controls']) || !is_array($_POST['controls'])) {
+                wp_send_json_error(null, 400);
+            }
 
-                global $wp_customize;
-                $control_defaults = array();
+            global $wp_customize;
+            if (!$wp_customize instanceof WP_Customize_Manager) {
+                wp_send_json_error(null, 400);
+            }
 
-                foreach ($controls as $control) {
+            // Setting IDs may include brackets, spaces, and uppercase characters.
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            $setting_ids = wp_unslash($_POST['controls']);
+            $defaults = array();
 
-                    $control = sanitize_key($control);
-                    $setting = $wp_customize->get_setting($control);
-
-                    if ($setting && isset($setting->default)) {
-
-                        $control_defaults[$control] = $setting->default;
-
-                    }
-
+            foreach ($setting_ids as $setting_id) {
+                if (!is_string($setting_id)) {
+                    continue;
                 }
 
-                wp_send_json_success($control_defaults);
-
-            } else {
-
-                wp_send_json_error();
-
+                $setting = $wp_customize->get_setting($setting_id);
+                if ($setting && $setting->check_capabilities()) {
+                    $defaults[$setting_id] = $setting->default;
+                }
             }
+
+            wp_send_json_success((object) $defaults);
 
         }
 
