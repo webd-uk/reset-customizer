@@ -11,19 +11,15 @@
  * Text Domain: reset-customizer
  */
 
-
-
 if (!defined('ABSPATH')) {
     exit('This isn\'t the page you\'re looking for. Move along, move along.');
 }
-
-
 
 if (!class_exists('reset_customizer_class')) {
 
 	class reset_customizer_class {
 
-        public static $version = '1.1.7';
+        const VERSION = '1.1.7';
 
 		function __construct() {
 
@@ -54,7 +50,7 @@ if (!class_exists('reset_customizer_class')) {
 
         function rc_enqueue_customize_controls_js() {
 
-            wp_enqueue_script('rc-customize-controls', plugins_url('js/customize-controls.js', __FILE__), array('jquery', 'customize-controls'), rcCommon::plugin_version(), true);
+            wp_enqueue_script('rc-customize-controls', plugins_url('js/customize-controls.js', __FILE__), array('jquery', 'customize-controls'), self::VERSION, true);
             $l10n = array();
             $l10n['resetPrefix'] = __('Reset', 'reset-customizer');
             $l10n['resetSuffix'] = __('Defaults', 'reset-customizer');
@@ -555,8 +551,6 @@ esc_attr_e('Are you sure you want to delete theme mod "%s"?', 'reset-customizer'
 
     }
 
-    $reset_customizer_object = new reset_customizer_class();
+    new reset_customizer_class();
 
 }
-
-?>
