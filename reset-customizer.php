@@ -1,7 +1,8 @@
 <?php
 /*
  * Plugin Name: Reset Customizer
- * Version: 1.1.7
+ * Version: 1.1.8
+ * Requires PHP: 7.0
  * Plugin URI: https://webd.uk/support/
  * Description: Adds a reset button to each section in the customizer and easily backup / restore / migrate customizer settings
  * Author: Webd Ltd
@@ -19,7 +20,7 @@ if (!class_exists('reset_customizer_class')) {
 
 	class reset_customizer_class {
 
-        const VERSION = '1.1.7';
+        const VERSION = '1.1.8';
 
 		function __construct() {
 

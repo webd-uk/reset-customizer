@@ -3,9 +3,9 @@ Contributors: domainsupport
 Donate link: https://webd.uk/product/support-us/
 Tags: reset, customizer, sections, customize, section
 Requires at least: 4.6
-Tested up to: 7.0
-Requires PHP: 5.6
-Stable tag: 1.1.7
+Tested up to: 7.2
+Requires PHP: 7.0
+Stable tag: 1.1.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,12 +28,18 @@ View active theme mods and choose to delete individual mods.
 
 Easily use this plugin to add reset buttons to the Customizer sections in your WordPress website ...
 
-1) Install "Reset Customizer" automatically or by uploading the ZIP file.
-2) Activate the plugin through the "Plugins" menu in WordPress.
-3) Manage all your sets of theme modifications by going to "Dashboard - Appearance - Backup Customizer"
-4) Turn off the plugin by deactivating it.
+1. Install "Reset Customizer" automatically or by uploading the ZIP file.
+2. Activate the plugin through the "Plugins" menu in WordPress.
+3. Manage all your sets of theme modifications by going to "Dashboard - Appearance - Backup Customizer"
+4. Turn off the plugin by deactivating it.
 
 == Changelog ==
+
+= 1.1.8 =
+* Validate JSON backups before restoring them and preserve the active theme's settings if validation fails.
+* Show an error when a backup download, restore, or deletion fails.
+* Fix section resets for controls linked to multiple settings or settings with bracketed IDs.
+* Fix widget section resets so they clear the selected sidebar in the Customizer preview.
 
 = 1.1.7 =
 * Fix a minor issue highlighted by "Plugin Check" code review and preparing for WordPress v7.0
@@ -92,5 +98,5 @@ Easily use this plugin to add reset buttons to the Customizer sections in your W
 
 == Upgrade Notice ==
 
-= 1.1.7 =
-* Fix a minor issue highlighted by "Plugin Check" code review and preparing for WordPress v7.0
+= 1.1.8 =
+* Fixes backup and restore handling, section resets, and widget resets.
